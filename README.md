@@ -1,136 +1,141 @@
-# ⚔️ Storyforge — AI Interactive Storytelling
+# ⚔ Storyforge
+**AI-Powered Interactive Storytelling**
 
-> Enter a premise. Make choices. Watch your story come alive.
-
-Storyforge is a **frontend-only AI storytelling platform** where you describe a scenario and the AI generates a branching narrative around your decisions — complete with cinematic scene backgrounds, character portraits, and emotion-driven animated visuals.
-
-![Storyforge Banner](https://image.pollinations.ai/prompt/cinematic%20dark%20fantasy%20storytelling%20interface%2C%20glowing%20book%2C%20atmospheric%2C%20painterly?width=1280&height=400&nologo=true)
+An immersive, browser-based interactive fiction engine where every choice reshapes the story. Powered by Groq (Llama 3.3 70B), with real-time voice narration via Edge TTS, animated p5.js backgrounds, and a cinematic UI.
 
 ---
 
-## ✨ Features
+## Features
 
-- **AI-generated story scenes** — Groq (Llama 3.3 70B) generates structured scenes in real time based on your choices
-- **Branching choices** — 3 meaningful options per scene that shape the narrative
-- **Dynamic backgrounds** — Pollinations.ai generates a unique scene image per location (bedroom, alley, throne room, jungle...)
-- **Character portraits** — AI-painted portraits for every character in your story
-- **Emotion-driven visuals** — p5.js animated particle backgrounds that change with the story mood
-  - 🌹 Romance → floating hearts
-  - ✨ Happy → flower particles
-  - ⚡ Tension → dark purple noise
-  - 🔴 Danger → screen shake + glitch + sparks
-  - 🌊 Calm → smooth Perlin noise waves
-  - 🗺 Adventure → firefly particles
-- **Story title** — AI names your story on the first scene
-- **History panel** — slide-in panel to review past scenes and choices without cluttering the UI
-- **No backend required** — runs entirely in the browser
+- **AI-generated branching stories** — Groq's Llama 3.3 70B generates each scene as structured JSON, ensuring consistent characters, emotion tracking, and dramatic pacing
+- **10 genres** — Dark Romance, Anime, Action Thriller, Fantasy, Marvel, Mystery Noir, Horror, Comedy, Sci-Fi, Historical
+- **6 language styles** — Casual, Literary, Medieval, Anime, Street Smart, Poetic
+- **3 play modes** — Choose (pick from 3 options), Dice (fate decides with a slot-machine animation), Custom (type your own action)
+- **2 story modes** — Passive (single narrator voice, novel-style) and Active (each character gets their own distinct voice)
+- **Local voice server** — Edge TTS with per-character voice selection, emotion-driven prosody, and style modifiers (villain, lovelorn, warrior, etc.)
+- **Animated backgrounds** — p5.js particle systems that shift with emotion: hearts for romance, sparks for danger, fireflies for adventure
+- **Story history panel** — Sliding panel showing every scene and choice made
 
 ---
 
-## 🚀 Getting Started
-
-### Prerequisites
-- A free [Groq API key](https://console.groq.com)
-- Python 3 (just for local server) or any static file server
-
-### Setup
-
-```bash
-# Clone the repo
-git clone https://github.com/rohinimachavolu/StoryForge.git
-cd StoryForge
-
-# Add your API key — create a config file (gitignored)
-echo "const API_KEY = 'your_groq_api_key_here';" > config.js
-```
-
-Make sure `index.html` loads `config.js` before `story.js`:
-```html
-<script src="config.js"></script>
-<script src="story.js"></script>
-```
-
-### Run locally
-
-```bash
-python3 -m http.server 8000
-```
-Then open **http://localhost:8000** in your browser.
-
----
-
-## 🗂️ Project Structure
+## Project Structure
 
 ```
 storyforge/
-├── index.html      # App structure and layout
-├── style.css       # All styling — dark cinematic theme
-├── story.js        # Groq API calls, JSON parsing, image URL helpers
-├── visuals.js      # p5.js animated backgrounds per emotion
-├── app.js          # State management and UI rendering
-├── config.js       # Your API key (gitignored, create locally)
-└── .gitignore
+├── index.html          # App shell, onboarding UI, story screen
+├── style.css           # Full UI styles (dark theme, Cinzel + Lora fonts)
+├── app.js              # Onboarding flow, render logic, audio playback, game state
+├── story.js            # Groq API calls, prompt engineering, JSON parsing
+├── visuals.js          # p5.js animated background (emotion-reactive particles)
+├── config.js           # API key (Groq)
+├── voice_server.py     # Local TTS server (Edge TTS, port 8001)
+└── generate_intro.py   # One-time script to generate intro.mp3
 ```
 
 ---
 
-## 🎮 How It Works
+## Setup
 
-1. **Enter a premise** — e.g. *"I am a detective in a cyberpunk noir city"*
-2. The AI generates an opening scene with:
-   - A story title
-   - A vivid scene description
-   - An emotion tag
-   - A location for background image generation
-   - 3–5 named characters with visual descriptions
-   - 3 branching choices
-3. **Pick a choice** — the next scene is generated, consistent with all prior events
-4. Backgrounds, portraits, and particle effects update automatically
-5. Click **📜 History** anytime to review past scenes
+### Prerequisites
 
----
+- Python 3.9+
+- A [Groq API key](https://console.groq.com/)
 
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Language model | Groq API — Llama 3.3 70B Versatile |
-| Image generation | Pollinations.ai (free, no key needed) |
-| Animated visuals | p5.js with Perlin noise |
-| Frontend | HTML, CSS, Vanilla JavaScript |
-| Local server | Python `http.server` |
-
----
-
-## 🔐 API Key Safety
-
-Never commit your API key. This project uses a local `config.js` file that is gitignored:
+### 1. Install Python dependencies
 
 ```bash
-echo "const API_KEY = 'your_key';" > config.js
-echo "config.js" >> .gitignore
+pip install edge-tts
 ```
 
-If you accidentally push a key, **immediately regenerate it** at [console.groq.com](https://console.groq.com).
+### 2. Set your Groq API key
+
+Edit `config.js`:
+
+```js
+const GROQ_API_KEY = 'your_groq_api_key_here';
+```
+
+### 3. Generate the intro audio (one-time)
+
+```bash
+python generate_intro.py
+```
+
+This creates `intro.mp3` in the project root.
+
+### 4. Start the voice server
+
+```bash
+python voice_server.py
+```
+
+The server runs at `http://localhost:8001/speak`. Keep this running while using the app.
+
+### 5. Open the app
+
+Open `index.html` in your browser directly, or serve it locally:
+
+```bash
+# Python
+python -m http.server 3000
+
+# Node
+npx serve .
+```
+
+Then visit `http://localhost:3000`.
 
 ---
 
-## 📸 Example Story Prompts
+## How It Works
 
-- `"Dark romance mafia story where I am the boss's rival"`
-- `"I am a new superhero in the Marvel universe"`
-- `"I am an elephant trying to survive in a mysterious jungle"`
-- `"I am a detective in a cyberpunk noir mystery"`
-- `"I am a ship captain sailing through a fantasy ocean"`
+### Story Generation
+
+Each scene is generated by sending a structured prompt to the Groq API. The model returns a strict JSON object containing:
+
+- `title` — generated once, preserved throughout
+- `emotion` — one of `romance | happy | tension | danger | calm | adventure`
+- `characters` — name, gender, and style for each character
+- `scenes` — array of `narration` and `dialogue` items
+- `choices` — 3 short action phrases for the player
+
+The system prompt enforces no apostrophes in text values (to prevent JSON parse failures), strict separation of narration and dialogue, and second-person perspective throughout.
+
+### Voice System
+
+The local voice server (`voice_server.py`) maps each character to an Edge TTS voice based on gender, emotion, and character style archetype:
+
+| Voice key | Edge TTS voice | Used for |
+|---|---|---|
+| `narrator_passive` | en-US-GuyNeural | Passive mode narrator |
+| `narrator_active` | en-GB-SoniaNeural | Active mode narrator |
+| `male_hero` | en-GB-RyanNeural | Default male characters |
+| `male_villain` | en-US-GuyNeural | Villains / danger scenes |
+| `female_warm` | en-GB-SoniaNeural | Default female characters |
+| `female_fierce` | en-US-AriaNeural | Fierce / danger scenes |
+
+Rate and pitch are further adjusted per emotion and character style (e.g. villains speak slower and deeper, happy scenes increase rate and pitch).
+
+### Backgrounds
+
+`visuals.js` runs a p5.js sketch in a fixed canvas behind the UI. Particle shape and color change with the current scene emotion — hearts drift upward in romance scenes, red sparks fly in danger, fireflies glow in adventure. The canvas shakes during danger scenes.
 
 ---
 
-## 🗺️ Roadmap
+## Configuration
 
-- [ ] Save and resume stories (localStorage)
-- [ ] Export story as PDF
-- [ ] Background music per emotion
-- [ ] Multiple story slots
-- [ ] Mobile-optimized layout
+| File | What to change |
+|---|---|
+| `config.js` | Groq API key |
+| `story.js` → `SYSTEM_PROMPT` | Story generation rules and JSON schema |
+| `voice_server.py` → `VOICE_MAP` | Edge TTS voice assignments |
+| `voice_server.py` → `EMOTION_MOD` / `STYLE_MOD` | Prosody tuning |
+| `app.js` → `EMOTION_CONFIG` / `EMOTION_BG` | UI colors and gradients per emotion |
 
 ---
+
+## Notes
+
+- The voice server must be running locally for audio to work. If it is unreachable, the app falls back to the browser's built-in Web Speech API.
+- The Groq API key in `config.js` is exposed client-side. For any public deployment, proxy requests through a backend.
+- Story context is limited to the last 3 scenes to stay within token limits while maintaining narrative continuity.
