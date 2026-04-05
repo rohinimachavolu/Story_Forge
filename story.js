@@ -1,81 +1,101 @@
-// story.js — AI API logic
-
-const SYSTEM_PROMPT = `You are a master storyteller for an interactive fiction game called Storyforge.
-Rules:
-- Create ONLY 3-5 named characters (including "You" as the player). Fix them early; do not add new ones.
-- Keep the story compelling, emotionally rich, and consistent with previous scenes.
-- ALWAYS respond with ONLY valid JSON. No markdown, no preamble. Format:
-{
-  "title": "Short evocative story title (3-6 words, generated only on first scene, keep same after)",
-  "scene": "2-4 sentence vivid scene paragraph",
-  "emotion": "romance | happy | tension | danger | calm | adventure",
-  "location": "brief location description for background image, e.g. 'cozy bedroom at night', 'dark alley in rain', 'medieval throne room'",
-  "characters": [
-    { "name": "Character name", "description": "brief visual description for portrait, e.g. 'young woman with red hair, elegant dress'" },
-    { "name": "You", "description": "brief visual description of the player character" }
-  ],
-  "choices": ["choice 1", "choice 2", "choice 3"]
-}
-- Choices must be meaningfully different and move the story forward.
-- Keep scene text under 120 words.
-- Always include "You" as one of the characters.`;
+// story.js
 
 const API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const API_KEY = typeof GROQ_API_KEY !== 'undefined' ? GROQ_API_KEY : '';
 
+const SYSTEM_PROMPT = `You are a storyteller for an interactive fiction game. You MUST return ONLY a JSON object. No extra text before or after.
+
+The JSON must have this EXACT structure:
+{
+  "title": "Story Title Here",
+  "emotion": "romance",
+  "location": "bedroom",
+  "characters": [
+    {"name": "Viktor", "gender": "male", "style": "villain"},
+    {"name": "You", "gender": "female", "style": "adventurer"}
+  ],
+  "scenes": [
+    {"type": "narration", "text": "Viktor steps from the shadows, rain dripping from his coat."},
+    {"type": "dialogue", "character": "Viktor", "text": "I have been looking for you."},
+    {"type": "narration", "text": "He steps closer. The air between you thickens."},
+    {"type": "dialogue", "character": "Viktor", "text": "You cannot run from me forever."}
+  ],
+  "choices": ["Step back slowly", "Hold your ground", "Call for help"]
+}
+
+STRICT RULES:
+1. scenes is an ARRAY. Each item is EITHER narration OR dialogue. NEVER mix them.
+2. narration items: physical action and atmosphere only. NO spoken words. 1-2 sentences.
+3. dialogue items: one character, one thing they say. NO quotes inside the text value.
+4. NEVER put spoken words inside a narration item.
+5. NEVER use apostrophes or single quotes in ANY text value. Write "do not" not "don't". Write "I am" not "I'm". Write "it is" not "it's". Write "cannot" not "can't". This is critical — apostrophes break the JSON parser.
+6. choices: 3 short phrases. No "I" or "You". Max 5 words each.
+7. emotion must be one of: romance, happy, tension, danger, calm, adventure
+8. Player IS the character from the premise. Lock this forever. Other characters speak TO the player.
+9. Characters are proactive. They act, touch, move, initiate.
+10. Only generate title on first scene. Keep same title forever after.
+
+PASSIVE MODE RULES (only when premise contains PASSIVE MODE):
+- Write EVERYTHING as narration items only. NO dialogue items at all.
+- Weave character speech naturally into narration. Example: {"type": "narration", "text": "You feel his breath on your neck as he whispers, you are mine now, his hands tracing your waist."}
+- Keep each narration item under 40 words. Split into multiple short narration items.
+- Second person always. Rich sensory prose. No apostrophes.`;
 
 function buildFirstMessage(prompt) {
-  return `Story premise: "${prompt}"
-Generate the OPENING scene. Introduce the setting and 3-5 characters (include "You"). Set the tone. Provide 3 dramatic first choices. Also generate a short story title.`;
+  var isPassive = prompt.toLowerCase().includes('passive mode');
+  return `Premise: "${prompt}"
+
+Write the opening scene. Follow the exact JSON format with scenes array.
+ALWAYS use second person "you" throughout — passive or active.
+${isPassive
+  ? 'PASSIVE MODE: Write in second person "you". Rich novel-style narration. Characters speak dialogue as usual. Everything is read by a single narrator voice.'
+  : 'ACTIVE MODE: Second person. Characters speak directly TO "You". Player is in the scene.'
+}
+Make it dramatic and immersive.`;
 }
 
-function buildNextMessage(history, characters, choice) {
-  const recent = history.slice(-4)
-    .map(h => `Scene: ${h.scene} | Player chose: ${h.chosen}`)
-    .join('\n');
-  const charNames = characters.map(c => c.name).join(', ');
-  return `Established characters: ${charNames}
-Recent story:\n${recent}
-Player just chose: "${choice}"
-Continue the story. Keep same title. Stay consistent with established characters. Do NOT add new characters unless essential.`;
+function buildNextMessage(history, characters, choice, premise) {
+  const recent = history.slice(-3).map(h => `[Scene: ${h.scene}] [Player did: ${h.chosen}]`).join('\n');
+  const names  = characters.map(c => c.name).join(', ');
+  return `Premise: "${premise}"
+Characters: ${names}
+Story so far:\n${recent}
+Player just did: "${choice}"
+
+Continue the story. Return ONLY the JSON object. Use the scenes array format. Keep same title.`;
 }
 
-async function callAI(userMessage) {
+async function callAI(msg) {
   const res = await fetch(API_URL, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${API_KEY}`
-    },
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
     body: JSON.stringify({
       model: 'llama-3.3-70b-versatile',
-      max_tokens: 1000,
+      max_tokens: 1200,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user',   content: userMessage }
+        { role: 'user', content: msg }
       ]
     })
   });
-
   const data = await res.json();
   if (data.error) throw new Error(data.error.message || 'API error');
   return data.choices[0].message.content;
 }
 
 function parseSceneJSON(raw) {
-  const clean = raw.replace(/```json|```/g, '').trim();
-  const start = clean.indexOf('{');
-  const end   = clean.lastIndexOf('}');
-  if (start === -1 || end === -1) throw new Error('Could not parse story response.');
-  return JSON.parse(clean.slice(start, end + 1));
-}
-
-// Pollinations.ai — free, no key needed
-function getSceneBgUrl(location, emotion) {
-  const prompt = `${location}, ${emotion} mood, cinematic environment, highly detailed, painterly, no people, atmospheric lighting, wide angle`;
-  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1280&height=720&nologo=true&seed=${Math.floor(Math.random()*99999)}`;
-}
-
-function getCharacterPortraitUrl(description, name) {
-  const prompt = `portrait of ${description}, character named ${name}, detailed face, painterly art style, soft dramatic lighting, upper body, fantasy realism`;
-  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=400&height=500&nologo=true&seed=${Math.floor(Math.random()*99999)}`;
+  // strip markdown code blocks
+  let str = raw.replace(/```json|```/g, '').trim();
+  // find the JSON object
+  const start = str.indexOf('{');
+  const end   = str.lastIndexOf('}');
+  if (start === -1 || end === -1) throw new Error('No JSON found in response');
+  str = str.slice(start, end + 1);
+  // fix smart quotes
+  str = str.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
+  try {
+    return JSON.parse(str);
+  } catch(e) {
+    throw new Error('JSON parse failed: ' + e.message + '\nRaw: ' + str.slice(0, 200));
+  }
 }

@@ -3,21 +3,18 @@
 let currentEmotion = 'calm';
 let targetEmotion  = 'calm';
 
-// Called by app.js whenever emotion changes
 function updateBG(emotion) {
   targetEmotion = emotion || 'calm';
 }
 
-// Trigger glitch flash for danger scenes
 function triggerGlitch() {
   const el = document.getElementById('glitch-overlay');
   el.classList.remove('active');
-  void el.offsetWidth; // reflow
+  void el.offsetWidth;
   el.classList.add('active');
   setTimeout(() => el.classList.remove('active'), 700);
 }
 
-// ── Color palettes per emotion ─────────────────────────────────────────────
 const PALETTES = {
   romance:   [[232,120,160],[255,180,200],[210,90,130]],
   happy:     [[247,200,80], [255,230,100],[220,180,60]],
@@ -29,7 +26,6 @@ const PALETTES = {
 
 function getPalette(e) { return PALETTES[e] || PALETTES.calm; }
 
-// ── p5 sketch ──────────────────────────────────────────────────────────────
 new p5(function(p) {
   let particles   = [];
   let noiseOffset = 0;
@@ -39,6 +35,7 @@ new p5(function(p) {
   p.setup = function () {
     const cnv = p.createCanvas(p.windowWidth, p.windowHeight);
     cnv.parent('bg-canvas');
+    cnv.elt.style.pointerEvents = 'none';
     p.colorMode(p.RGB, 255, 255, 255, 255);
     spawnParticles('calm');
   };
@@ -47,7 +44,6 @@ new p5(function(p) {
     p.resizeCanvas(p.windowWidth, p.windowHeight);
   };
 
-  // ── Spawn particles for the given emotion ────────────────────────────────
   function spawnParticles(emotion) {
     particles = [];
     const count = emotion === 'danger' ? 30 : emotion === 'tension' ? 20 : 40;
@@ -70,21 +66,17 @@ new p5(function(p) {
     };
   }
 
-  // ── Main draw loop ────────────────────────────────────────────────────────
   p.draw = function () {
     if (targetEmotion !== lastEmotion) {
       spawnParticles(targetEmotion);
-      lastEmotion   = targetEmotion;
+      lastEmotion    = targetEmotion;
       currentEmotion = targetEmotion;
     }
 
     const pal = getPalette(currentEmotion);
     const bg  = pal[0];
-
-    // Fading background
     p.background(bg[0] * 0.12, bg[1] * 0.12, bg[2] * 0.15, 30);
 
-    // Perlin noise wave overlay
     noiseOffset += 0.003;
     p.noStroke();
     for (let x = 0; x < p.width; x += 60) {
@@ -96,36 +88,32 @@ new p5(function(p) {
       }
     }
 
-    // Screen shake for danger
     if (currentEmotion === 'danger') {
       shakeX = (Math.random() - .5) * 6;
       shakeY = (Math.random() - .5) * 4;
     } else {
-      shakeX *= .85;
-      shakeY *= .85;
+      shakeX *= .85; shakeY *= .85;
     }
     p.translate(shakeX, shakeY);
 
-    // Draw particles
     particles.forEach(pt => {
       pt.x += pt.vx + p.noise(pt.x * .004, pt.y * .004 + noiseOffset) *
         (currentEmotion === 'calm' ? 1.2 : currentEmotion === 'danger' ? 3 : .8) - .3;
       pt.y += pt.vy;
       pt.angle += pt.rot;
-      if (pt.x < -20)         pt.x = p.width + 20;
+      if (pt.x < -20)          pt.x = p.width + 20;
       if (pt.x > p.width + 20) pt.x = -20;
-      if (pt.y < -20)         pt.y = p.height + 20;
+      if (pt.y < -20)          pt.y = p.height + 20;
       if (pt.y > p.height + 20) pt.y = -20;
 
       p.push();
       p.translate(pt.x, pt.y);
       p.rotate(pt.angle);
-
       switch (currentEmotion) {
-        case 'romance':   drawHeart(pt);    break;
-        case 'happy':     drawFlower(pt);   break;
-        case 'adventure': drawFirefly(pt);  break;
-        case 'danger':    drawSpark(pt);    break;
+        case 'romance':    drawHeart(p, pt);   break;
+        case 'happy':      drawFlower(p, pt);  break;
+        case 'adventure':  drawFirefly(p, pt); break;
+        case 'danger':     drawSpark(p, pt);   break;
         default:
           p.fill(pt.r, pt.g, pt.b, pt.alpha * 0.6);
           p.ellipse(0, 0, pt.size * 1.5, pt.size * 1.5);
@@ -134,8 +122,7 @@ new p5(function(p) {
     });
   };
 
-  // ── Particle shapes ───────────────────────────────────────────────────────
-  function drawHeart(pt) {
+  function drawHeart(p, pt) {
     p.fill(pt.r, pt.g, pt.b, pt.alpha * .7);
     const s = pt.size * .25;
     p.beginShape();
@@ -147,7 +134,7 @@ new p5(function(p) {
     p.endShape(p.CLOSE);
   }
 
-  function drawFlower(pt) {
+  function drawFlower(p, pt) {
     const s = pt.size;
     for (let i = 0; i < 6; i++) {
       const a = (p.TWO_PI / 6) * i;
@@ -158,14 +145,14 @@ new p5(function(p) {
     p.ellipse(0, 0, s * .9, s * .9);
   }
 
-  function drawFirefly(pt) {
+  function drawFirefly(p, pt) {
     p.fill(pt.r, pt.g, pt.b, pt.alpha * .4);
     p.ellipse(0, 0, pt.size * 3, pt.size * 3);
     p.fill(255, 255, 200, pt.alpha * .9);
     p.ellipse(0, 0, pt.size * .8, pt.size * .8);
   }
 
-  function drawSpark(pt) {
+  function drawSpark(p, pt) {
     p.stroke(pt.r, pt.g, pt.b, pt.alpha * .8);
     p.strokeWeight(1.5);
     const l = pt.size * 2;

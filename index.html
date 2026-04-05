@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Storyforge</title>
+  <link rel="icon" href="data:,"/>
   <link rel="stylesheet" href="style.css"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
 </head>
@@ -11,51 +12,170 @@
   <div id="bg-canvas"></div>
   <div id="glitch-overlay"></div>
 
+  <!-- SPLASH -->
+  <div id="splash-screen">
+    <div class="splash-inner">
+      <h1 class="splash-title">⚔ STORYFORGE</h1>
+      <p class="splash-sub">AI-Powered Interactive Storytelling</p>
+      <p class="splash-enter">Click anywhere to enter</p>
+    </div>
+  </div>
+
   <div id="app">
     <header>
       <h1>⚔ STORYFORGE</h1>
       <p>AI-Powered Interactive Storytelling</p>
     </header>
 
-    <!-- ── INTRO SCREEN ── -->
-    <section id="intro-screen">
-      <div class="intro-card">
-        <h2>Begin Your Story</h2>
-        <p class="sub">Describe your world and role. The AI will craft a living story around your choices.</p>
-        <div class="prompt-examples">
-          <span class="pill" onclick="setPrompt('Dark romance mafia story where I am the boss\'s rival')">🌹 Dark romance mafia</span>
-          <span class="pill" onclick="setPrompt('I am a new superhero in the Marvel universe')">⚡ Marvel superhero</span>
-          <span class="pill" onclick="setPrompt('I am an elephant trying to survive in a mysterious jungle')">🐘 Jungle survival</span>
-          <span class="pill" onclick="setPrompt('I am a detective in a cyberpunk noir mystery')">🕵️ Cyberpunk noir</span>
-          <span class="pill" onclick="setPrompt('I am a ship captain sailing through a fantasy ocean')">⚓ Fantasy voyage</span>
+    <!-- ONBOARDING -->
+    <section id="onboarding-screen" style="display:none">
+      <div class="intro-card onboard-wrap">
+
+        <!-- Step 1: Genre -->
+        <div class="onboard-step" id="step-1">
+          <div class="onboard-header">
+            <div class="step-indicator">
+              <span class="step-dot active"></span>
+              <span class="step-dot"></span>
+              <span class="step-dot"></span>
+            </div>
+            <h2>What kind of story?</h2>
+            <p class="sub">Pick one or more genres</p>
+          </div>
+          <div class="onboard-grid" id="genre-grid">
+            <div class="onboard-card" data-val="dark romance" onclick="toggleGenre(this)">🖤 Dark Romance</div>
+            <div class="onboard-card" data-val="anime" onclick="toggleGenre(this)">🍃 Anime</div>
+            <div class="onboard-card" data-val="action thriller" onclick="toggleGenre(this)">⚡ Action Thriller</div>
+            <div class="onboard-card" data-val="fantasy" onclick="toggleGenre(this)">🧙 Fantasy</div>
+            <div class="onboard-card" data-val="marvel superhero" onclick="toggleGenre(this)">⚡ Marvel</div>
+            <div class="onboard-card" data-val="mystery noir" onclick="toggleGenre(this)">🕵️ Mystery Noir</div>
+            <div class="onboard-card" data-val="horror" onclick="toggleGenre(this)">👻 Horror</div>
+            <div class="onboard-card" data-val="comedy" onclick="toggleGenre(this)">😂 Comedy</div>
+            <div class="onboard-card" data-val="sci-fi" onclick="toggleGenre(this)">🚀 Sci-Fi</div>
+            <div class="onboard-card" data-val="historical" onclick="toggleGenre(this)">🏰 Historical</div>
+          </div>
+          <button class="btn-primary" onclick="nextStep(2)">Continue →</button>
         </div>
-        <textarea id="prompt-input" placeholder="e.g. 'I am a time-traveler stranded in ancient Rome…'" rows="3"></textarea>
-        <button class="btn-primary" id="start-btn" onclick="startStory()">✦ Forge Your Story</button>
+
+        <!-- Step 2: Style + Mode -->
+        <div class="onboard-step" id="step-2" style="display:none">
+          <div class="onboard-header">
+            <div class="step-indicator">
+              <span class="step-dot done"></span>
+              <span class="step-dot active"></span>
+              <span class="step-dot"></span>
+            </div>
+            <h2>How should it sound?</h2>
+            <p class="sub">Pick a language style and story mode</p>
+          </div>
+          <div class="onboard-grid" id="style-grid">
+            <div class="onboard-card tall" data-val="casual conversational, modern slang" onclick="selectStyle(this)">
+              <span class="card-icon">💬</span>
+              <span class="card-title">Casual</span>
+              <span class="card-desc">Everyday words, natural speech</span>
+            </div>
+            <div class="onboard-card tall" data-val="rich vocabulary, dramatic prose, literary" onclick="selectStyle(this)">
+              <span class="card-icon">📖</span>
+              <span class="card-title">Literary</span>
+              <span class="card-desc">Rich prose, dramatic narration</span>
+            </div>
+            <div class="onboard-card tall" data-val="medieval old english, thee and thou" onclick="selectStyle(this)">
+              <span class="card-icon">⚔️</span>
+              <span class="card-title">Medieval</span>
+              <span class="card-desc">Thee, thou, old world flair</span>
+            </div>
+            <div class="onboard-card tall" data-val="anime style, expressive emotions" onclick="selectStyle(this)">
+              <span class="card-icon">✨</span>
+              <span class="card-title">Anime</span>
+              <span class="card-desc">Expressive, emotional, anime patterns</span>
+            </div>
+            <div class="onboard-card tall" data-val="street smart, witty banter" onclick="selectStyle(this)">
+              <span class="card-icon">🎤</span>
+              <span class="card-title">Street Smart</span>
+              <span class="card-desc">Sharp wit, punchy lines</span>
+            </div>
+            <div class="onboard-card tall" data-val="poetic and lyrical, metaphors" onclick="selectStyle(this)">
+              <span class="card-icon">🌹</span>
+              <span class="card-title">Poetic</span>
+              <span class="card-desc">Metaphors, lyrical imagery</span>
+            </div>
+          </div>
+          <p class="sub" style="margin-top:1rem;margin-bottom:.6rem">Story mode</p>
+          <div class="mode-toggle">
+            <div class="mode-card selected" data-mode="passive" onclick="selectMode(this)">
+              <span class="card-icon">📖</span>
+              <span class="card-title">Passive</span>
+              <span class="card-desc">One narrator reads everything. Novel style.</span>
+            </div>
+            <div class="mode-card" data-mode="active" onclick="selectMode(this)">
+              <span class="card-icon">🎮</span>
+              <span class="card-title">Active</span>
+              <span class="card-desc">Each character gets their own voice.</span>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="nextStep(3)">Continue →</button>
+        </div>
+
+        <!-- Step 3: Prompt + Play Mode -->
+        <div class="onboard-step" id="step-3" style="display:none">
+          <div class="onboard-header">
+            <div class="step-indicator">
+              <span class="step-dot done"></span>
+              <span class="step-dot done"></span>
+              <span class="step-dot active"></span>
+            </div>
+            <h2>Describe your story</h2>
+            <p class="sub">Who are you? What's the setup?</p>
+          </div>
+          <div id="onboard-summary" class="onboard-summary"></div>
+          <div class="prompt-examples" id="onboard-suggestions"></div>
+          <textarea id="prompt-input" placeholder="e.g. I am Mikasa and Eren confesses his love to me..." rows="3"></textarea>
+
+          <p class="sub" style="margin-top:1rem;margin-bottom:.6rem">How do you want to play?</p>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-bottom:1.2rem">
+            <div class="onboard-card selected" data-playmode="choice" onclick="selectPlayMode(this)" style="text-align:center">
+              <div style="font-size:1.4rem">🎯</div>
+              <div style="font-family:'Cinzel',serif;font-size:.75rem;color:var(--accent);margin:.2rem 0">Choose</div>
+              <div style="font-size:.7rem;color:var(--muted)">You pick from 3 choices</div>
+            </div>
+            <div class="onboard-card" data-playmode="dice" onclick="selectPlayMode(this)" style="text-align:center">
+              <div style="font-size:1.4rem">🎲</div>
+              <div style="font-family:'Cinzel',serif;font-size:.75rem;color:var(--accent);margin:.2rem 0">Dice</div>
+              <div style="font-size:.7rem;color:var(--muted)">Random choice, pure chaos</div>
+            </div>
+            <div class="onboard-card" data-playmode="custom" onclick="selectPlayMode(this)" style="text-align:center">
+              <div style="font-size:1.4rem">✍️</div>
+              <div style="font-family:'Cinzel',serif;font-size:.75rem;color:var(--accent);margin:.2rem 0">Custom</div>
+              <div style="font-size:.7rem;color:var(--muted)">Choose or write your own</div>
+            </div>
+          </div>
+
+          <button class="btn-primary" id="start-btn" onclick="startStory()">✦ Forge Your Story</button>
+        </div>
+
       </div>
     </section>
 
-    <!-- ── STORY SCREEN ── -->
-    <section id="story-screen">
+    <!-- INTRO (unused but kept for reset) -->
+    <section id="intro-screen" style="display:none"></section>
 
-      <!-- Scene background image -->
+    <!-- STORY -->
+    <section id="story-screen">
       <div id="scene-bg" class="scene-bg"></div>
       <div class="scene-bg-overlay"></div>
 
-      <!-- Top bar: title + controls -->
       <div class="story-topbar">
         <div class="story-title-wrap">
           <span class="story-title-label">✦</span>
           <span id="story-title" class="story-title-text"></span>
         </div>
         <div class="topbar-actions">
-          <button id="history-btn" class="btn-icon" onclick="toggleHistory()" title="Story History">
-            📜 History
-          </button>
-          <button class="btn-icon danger" onclick="resetStory()" title="New Story">✕ New</button>
+          <button id="mute-btn" class="btn-icon active" onclick="toggleMute()">🔊 Voice</button>
+          <button id="history-btn" class="btn-icon" onclick="toggleHistory()">📜 History</button>
+          <button class="btn-icon danger" onclick="resetStory()">✕ New</button>
         </div>
       </div>
 
-      <!-- History panel (slide-in) -->
       <div id="history-panel" class="history-panel">
         <div class="history-panel-header">
           <span>📖 Story So Far</span>
@@ -64,25 +184,24 @@
         <div id="history-list" class="history-list"></div>
       </div>
 
-      <!-- Main story layout -->
       <div class="story-layout">
-
-        <!-- Left: character portraits -->
-        <div id="portrait-rail" class="portrait-rail"></div>
-
-        <!-- Center: scene + choices -->
         <div class="scene-center">
-          <div class="scene-card">
-            <div id="emotion-badge" class="emotion-badge" style="display:none"></div>
-            <p id="scene-text" class="scene-text"></p>
-          </div>
+          <div id="emotion-badge" class="emotion-badge" style="display:none"></div>
+          <div id="scene-text" class="scene-text-wrap"></div>
           <div id="choices-area" class="choices-grid"></div>
+          <div id="dice-area" style="display:none">
+            <button class="btn-dice" onclick="rollDice()">🎲 Roll the Dice</button>
+          </div>
+          <div class="custom-input-wrap" id="custom-input-wrap" style="display:none">
+            <input id="custom-input" type="text" placeholder="Type your own action…"/>
+            <button onclick="makeCustomChoice()">→</button>
+          </div>
         </div>
-
       </div>
     </section>
   </div>
 
+  <script src="config.js"></script>
   <script src="story.js"></script>
   <script src="visuals.js"></script>
   <script src="app.js"></script>
