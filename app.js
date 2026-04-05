@@ -217,9 +217,9 @@ function detectPlayerGender(chars) {
 //  RENDER
 // ══════════════════════════════════════
 function showLoading() {
-  document.getElementById('scene-text').innerHTML='<p class="scene-narration" style="color:var(--muted)">Weaving your story...</p>';
+  document.getElementById('scene-text').innerHTML='<p class="scene-narration" style="color:var(--muted)"><span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(201,169,110,.2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin-right:.5rem;vertical-align:middle"></span>Weaving your story...</p>';
   document.getElementById('emotion-badge').style.display='none';
-  document.getElementById('choices-area').innerHTML='<div class="loading"><div class="spinner"></div>Generating...</div>';
+  document.getElementById('choices-area').innerHTML='';
   document.getElementById('dice-area').style.display='none';
   var ciw=document.getElementById('custom-input-wrap');
   if(ciw) ciw.style.display='none';
@@ -239,17 +239,22 @@ function showChoices(choices) {
   if(ciw) ciw.style.display='none';
 
   if(playMode==='dice'){
-    document.getElementById('choices-area').innerHTML=choices.map(function(c,i){
-      return '<div class="choice-display"><span class="choice-num">'+(nums[i]||i+1)+'.</span>'+c+'</div>';
+    // show choices as faded preview
+    var preview = document.getElementById('dice-choices-preview');
+    preview.innerHTML = choices.map(function(c,i){
+      return '<div style="padding:.5rem .2rem;color:rgba(255,255,255,.3);font-family:Lora,serif;font-size:.88rem;border-bottom:1px solid rgba(255,255,255,.06)">'
+        +'<span style="font-family:Cinzel,serif;color:rgba(201,169,110,.4);margin-right:.4rem">'+(nums[i]||i+1)+'.</span>'+c+'</div>';
     }).join('');
     document.getElementById('dice-area').style.display='block';
     window._currentChoices=choices;
+
   } else if(playMode==='custom'){
     document.getElementById('choices-area').innerHTML=choices.map(function(c,i){
       return '<button class="choice-btn" onclick="makeChoice(\''+escQ(c)+'\')">'
         +'<span class="choice-num">'+(nums[i]||i+1)+'.</span>'+c+'</button>';
     }).join('');
     if(ciw) ciw.style.display='flex';
+
   } else {
     document.getElementById('choices-area').innerHTML=choices.map(function(c,i){
       return '<button class="choice-btn" onclick="makeChoice(\''+escQ(c)+'\')">'
@@ -259,22 +264,97 @@ function showChoices(choices) {
 }
 
 function rollDice() {
-  var choices=window._currentChoices||[];
-  if(!choices.length) return;
-  var btn=document.querySelector('.btn-dice');
-  var faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
-  var spins=0;
-  btn.disabled=true;
-  var spin=setInterval(function(){
-    btn.textContent=faces[Math.floor(Math.random()*6)]+' Rolling...';
+  var choices = window._currentChoices || [];
+  if (!choices.length) return;
+
+  var dice    = document.getElementById('big-dice');
+  var overlay = document.getElementById('fate-overlay');
+  var slots   = document.getElementById('fate-slots');
+  var result  = document.getElementById('fate-result');
+  var resultText = document.getElementById('fate-result-text');
+
+  // animate dice before opening overlay
+  dice.style.transform = 'rotate(0deg)';
+  var spins = 0;
+  var spinAnim = setInterval(function(){
     spins++;
-    if(spins>10){
-      clearInterval(spin);
-      var roll=Math.floor(Math.random()*choices.length);
-      btn.textContent=faces[roll]+' '+choices[roll];
-      setTimeout(function(){ makeChoice(choices[roll]); },800);
+    var faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+    dice.textContent = faces[spins % 6];
+    dice.style.transform = 'scale('+(1 + Math.random()*0.3)+') rotate('+(spins*45)+'deg)';
+    if (spins >= 8) {
+      clearInterval(spinAnim);
+      dice.textContent = '🎲';
+      dice.style.transform = 'scale(1)';
+      showFateOverlay(choices, overlay, slots, result, resultText);
     }
-  },80);
+  }, 80);
+}
+
+function showFateOverlay(choices, overlay, slots, result, resultText) {
+  overlay.style.display = 'flex';
+  result.style.display  = 'none';
+  slots.innerHTML = '';
+
+  var slotEls = choices.map(function(c, i) {
+    var slot = document.createElement('div');
+    slot.style.cssText = 'padding:.8rem 1.2rem;border-radius:8px;border:1px solid rgba(255,255,255,.1);'
+      +'background:rgba(255,255,255,.04);font-family:Lora,serif;font-size:.95rem;'
+      +'color:rgba(255,255,255,.5);transition:all .15s;';
+    slot.innerHTML = '<span style="font-family:Cinzel,serif;color:rgba(201,169,110,.5);margin-right:.6rem">'+(i+1)+'.</span>'+c;
+    slots.appendChild(slot);
+    return slot;
+  });
+
+  var picked   = Math.floor(Math.random() * choices.length);
+  var current  = 0;
+  var speed    = 60;
+  var ticks    = 0;
+  var maxTicks = 25 + picked + choices.length * 2;
+
+  function tick() {
+    slotEls.forEach(function(s){
+      s.style.background  = 'rgba(255,255,255,.04)';
+      s.style.borderColor = 'rgba(255,255,255,.1)';
+      s.style.color       = 'rgba(255,255,255,.5)';
+      s.style.transform   = 'scale(1)';
+    });
+    slotEls[current].style.background  = 'rgba(201,169,110,.2)';
+    slotEls[current].style.borderColor = '#c9a96e';
+    slotEls[current].style.color       = '#fff';
+    slotEls[current].style.transform   = 'scale(1.03)';
+
+    current = (current + 1) % choices.length;
+    ticks++;
+
+    if (ticks < maxTicks - 6)      speed = 60;
+    else if (ticks < maxTicks - 3) speed = 180;
+    else if (ticks < maxTicks - 1) speed = 400;
+    else                           speed = 700;
+
+    if (ticks < maxTicks) {
+      setTimeout(tick, speed);
+    } else {
+      // land on picked
+      slotEls.forEach(function(s, i){
+        s.style.background  = i===picked ? 'rgba(201,169,110,.2)' : 'rgba(255,255,255,.02)';
+        s.style.borderColor = i===picked ? '#c9a96e' : 'rgba(255,255,255,.06)';
+        s.style.color       = i===picked ? '#fff' : 'rgba(255,255,255,.2)';
+        s.style.transform   = i===picked ? 'scale(1.04)' : 'scale(1)';
+      });
+      _fateChoice = choices[picked];
+      setTimeout(function(){
+        resultText.textContent = choices[picked];
+        result.style.display   = 'block';
+      }, 500);
+    }
+  }
+  tick();
+}
+
+function confirmFateChoice() {
+  document.getElementById('fate-overlay').style.display = 'none';
+  document.getElementById('big-dice').textContent = '🎲';
+  if (_fateChoice) makeChoice(_fateChoice);
 }
 
 function renderScene(data) {

@@ -189,8 +189,21 @@
           <div id="emotion-badge" class="emotion-badge" style="display:none"></div>
           <div id="scene-text" class="scene-text-wrap"></div>
           <div id="choices-area" class="choices-grid"></div>
-          <div id="dice-area" style="display:none">
-            <button class="btn-dice" onclick="rollDice()">🎲 Roll the Dice</button>
+          <div id="dice-area" style="display:none;text-align:center;padding:.5rem 0">
+            <div id="dice-choices-preview"></div>
+            <div id="big-dice" onclick="rollDice()" style="cursor:pointer;margin:.8rem auto;width:80px;height:80px;background:linear-gradient(135deg,#8b6914,#c9a96e);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:3rem;box-shadow:0 4px 20px rgba(201,169,110,.4);transition:transform .15s;user-select:none" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🎲</div>
+            <p style="font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.15em;color:var(--muted)">TAP THE DICE</p>
+          </div>
+
+          <!-- Fate overlay -->
+          <div id="fate-overlay" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(5,5,12,.92);align-items:center;justify-content:center;flex-direction:column;gap:1.5rem">
+            <div style="font-family:'Cinzel',serif;font-size:1rem;letter-spacing:.2em;color:var(--muted)">FATE DECIDES</div>
+            <div id="fate-slots" style="display:flex;flex-direction:column;gap:.6rem;width:min(500px,90vw)"></div>
+            <div id="fate-result" style="display:none;text-align:center">
+              <div style="font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.15em;color:var(--muted);margin-bottom:.5rem">FATE CHOSE</div>
+              <div id="fate-result-text" style="font-size:1.1rem;color:var(--accent);font-family:'Cinzel',serif;padding:1rem 2rem;border:1px solid var(--accent);border-radius:10px;background:rgba(201,169,110,.1)"></div>
+              <button onclick="confirmFateChoice()" style="margin-top:1rem;padding:.7rem 2rem;background:linear-gradient(135deg,#8b6914,#c9a96e,#8b6914);border:none;border-radius:8px;color:#0a0a0f;font-family:'Cinzel',serif;font-size:.85rem;letter-spacing:.1em;cursor:pointer">Continue →</button>
+            </div>
           </div>
           <div class="custom-input-wrap" id="custom-input-wrap" style="display:none">
             <input id="custom-input" type="text" placeholder="Type your own action…"/>

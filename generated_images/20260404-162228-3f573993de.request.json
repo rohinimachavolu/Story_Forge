@@ -1,9 +1,0 @@
-{
-  "model": "gpt-image-1",
-  "prompt": "cartoony portrait of Taylor Swift, tension mood, expressive face, dramatic lighting, comic art style, bedroom background",
-  "size": "1024x1024",
-  "quality": "low",
-  "output_format": "jpeg",
-  "output_compression": 70,
-  "n": 1
-}
